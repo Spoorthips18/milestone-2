@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
+import AppProviders from "@/context/AppProviders";
 
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
@@ -44,7 +45,7 @@ export default function AppLayout({ children }) {
         />
 
         <main className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
-          {children}
+          <AppProviders>{children}</AppProviders>
         </main>
       </div>
     </div>
