@@ -1,12 +1,7 @@
+import Link from "next/link";
 import { MapPin, CalendarDays } from "lucide-react";
 import { formatDate } from "@/lib/formatters";
-
-const statusStyles = {
-  Planned: "bg-slate-100 text-slate-600",
-  "In Progress": "bg-blue-50 text-blue-700",
-  "On Hold": "bg-amber-50 text-amber-700",
-  Completed: "bg-emerald-50 text-emerald-700",
-};
+import StatusBadge from "@/components/shared/StatusBadge";
 
 export default function ProjectProgress({
   projects = [],
@@ -39,28 +34,21 @@ export default function ProjectProgress({
                 className="py-5 first:pt-0 last:pb-0"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-semibold text-slate-800">
-                    {project.name}
+                  <h3 className="min-w-0 break-words font-semibold text-slate-800">
+                    <Link href={`/projects/${project.id}`} className="hover:text-emerald-700 hover:underline">{project.name}</Link>
                   </h3>
 
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                      statusStyles[project.status] ||
-                      statusStyles.Planned
-                    }`}
-                  >
-                    {project.status}
-                  </span>
+                  <StatusBadge status={project.status} deadline={project.deadline} />
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
                   <span className="flex items-center gap-1">
-                    <MapPin size={14} />
+                    <MapPin size={14} aria-hidden="true" className="shrink-0" />
                     {project.location}
                   </span>
 
                   <span className="flex items-center gap-1">
-                    <CalendarDays size={14} />
+                    <CalendarDays size={14} aria-hidden="true" />
                     Due: {formatDate(project.deadline)}
                   </span>
                 </div>

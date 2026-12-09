@@ -17,100 +17,102 @@ import BudgetChart from "@/components/dashboard/BudgetChart";
 import ExpenseChart from "@/components/dashboard/ExpenseChart";
 import ProjectProgress from "@/components/dashboard/ProjectProgress";
 import RecentExpenses from "@/components/dashboard/RecentExpenses";
+import ErrorMessage from "@/components/shared/ErrorMessage";
+import LoadingSpinner from "@/components/shared/LoadingSpinner";
+import { useProjects } from "@/context/ProjectContext";
+import { useExpenses } from "@/context/ExpenseContext";
 
 import {
-  mockProjects,
-  mockExpenses,
-  mockResourceSummary,
-} from "@/lib/mockData";
+  activeProjectCount,
+  budgetUtilization,
+  expensesByProject,
+  isBudgetOverrun,
+  remainingBudget,
+  totalExpenses,
+  totalProjectBudget,
+} from "@/lib/analytics";
 
 import { formatCurrency } from "@/lib/formatters";
 
 export default function DashboardPage() {
-  const [selectedProject, setSelectedProject] =
-    useState("all");
+  const projectContext = useProjects();
+  const expenseContext = useExpenses();
+  const [selection, setSelection] = useState("all");
 
-  const projects =
-    selectedProject === "all"
-      ? mockProjects
-      : mockProjects.filter(
-          (project) => project.id === selectedProject
-        );
+  if (projectContext.loading || expenseContext.loading) {
+    return <LoadingSpinner label="Loading dashboard…" />;
+  }
 
-  const projectIds = new Set(
-    projects.map((project) => project.id)
-  );
+  const error = projectContext.error || expenseContext.error;
+  if (error) {
+    return <ErrorMessage message={error} onRetry={() => {
+      if (projectContext.error) projectContext.refreshProjects().catch(() => {});
+      if (expenseContext.error) expenseContext.refreshExpenses().catch(() => {});
+    }} />;
+  }
 
-  const expenses = mockExpenses.filter((expense) =>
-    projectIds.has(expense.project_id)
-  );
+  const allProjects = projectContext.projects;
+  const selectedProject = allProjects.find((project) => project.id === selection);
+  const projects = selectedProject ? [selectedProject] : allProjects;
+  const expenses = selectedProject
+    ? expenseContext.getExpensesByProject(selectedProject.id)
+    : expenseContext.expenses;
 
-  const totalProjects = projects.length;
-
-  const activeProjects = projects.filter(
-    (project) => project.status === "In Progress"
-  ).length;
-
-  const totalBudget = projects.reduce(
-    (total, project) =>
-      total + Number(project.budget),
-    0
-  );
-
-  const totalExpenses = expenses.reduce(
-    (total, expense) =>
-      total + Number(expense.amount),
-    0
-  );
-
-  const remainingBudget = totalBudget - totalExpenses;
-
-  const budgetUsed =
-    totalBudget > 0
-      ? (totalExpenses / totalBudget) * 100
-      : 0;
+  const budget = totalProjectBudget(projects);
+  const spent = totalExpenses(expenses);
+  const remaining = remainingBudget(budget, spent);
+  const budgetUsed = budgetUtilization(budget, spent);
+  const spendingByProject = expensesByProject(expenses);
+  const overBudgetProjects = projects.filter((project) => (
+    isBudgetOverrun(project.budget, spendingByProject.get(project.id) ?? 0)
+  ));
+  const budgetWarning = remaining < 0
+    ? "Recorded expenses exceed the budget for this view."
+    : overBudgetProjects.length > 0
+      ? `${overBudgetProjects.length} ${overBudgetProjects.length === 1 ? "project is" : "projects are"} over budget.`
+      : null;
 
   const stats = [
     {
       title: "Total Projects",
-      value: totalProjects,
+      value: projects.length,
       icon: Building2,
       description: "Projects in selected view",
       color: "emerald",
     },
     {
       title: "Active Projects",
-      value: activeProjects,
+      value: activeProjectCount(projects),
       icon: Activity,
       description: "Currently in progress",
       color: "blue",
     },
     {
       title: "Total Budget",
-      value: formatCurrency(totalBudget),
+      value: formatCurrency(budget),
       icon: Wallet,
       description: "Combined project budgets",
       color: "emerald",
     },
     {
       title: "Total Expenses",
-      value: formatCurrency(totalExpenses),
+      value: formatCurrency(spent),
       icon: IndianRupee,
       description: "Recorded project spending",
       color: "amber",
     },
     {
       title: "Total Workers",
-      value: mockResourceSummary.totalWorkers,
+      value: "Pending",
       icon: Users,
-      description: "All projects · Mock data",
+      description: "Global worker count",
       color: "purple",
     },
     {
       title: "Low Stock Materials",
-      value: mockResourceSummary.lowStockMaterials,
+      value: "Pending",
       icon: Package,
-      description: "All projects · Mock data",
+      description: "Global low-stock count",
       color: "red",
     },
   ];
@@ -138,9 +140,9 @@ export default function DashboardPage() {
 
           <select
             id="project-filter"
-            value={selectedProject}
+            value={selectedProject?.id ?? "all"}
             onChange={(event) =>
-              setSelectedProject(event.target.value)
+              setSelection(event.target.value)
             }
             className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-emerald-500 sm:w-60"
           >
@@ -148,12 +150,12 @@ export default function DashboardPage() {
               All Projects
             </option>
 
-            {mockProjects.map((project) => (
+            {allProjects.map((project) => (
               <option
                 key={project.id}
                 value={project.id}
               >
-                {project.name}
+                {project.name} · {project.location}
               </option>
             ))}
           </select>
@@ -161,13 +163,10 @@ export default function DashboardPage() {
       </div>
 
       <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-        <Info size={19} className="mt-0.5 shrink-0" />
+        <Info size={19} aria-hidden="true" className="mt-0.5 shrink-0" />
 
         <p>
-          <strong>Demo mode:</strong> This dashboard
-          currently uses temporary mock data. Supabase
-          and resource management integration will be
-          completed in upcoming phases.
+          Labour and material summaries are pending integration.
         </p>
       </div>
 
@@ -186,12 +185,12 @@ export default function DashboardPage() {
 
             <h2
               className={`mt-1 text-2xl font-bold ${
-                remainingBudget < 0
+                remaining < 0
                   ? "text-red-700"
                   : "text-emerald-800"
               }`}
             >
-              {formatCurrency(remainingBudget)}
+              {formatCurrency(remaining)}
             </h2>
           </div>
 
@@ -201,12 +200,12 @@ export default function DashboardPage() {
             </p>
 
             <p className="mt-1 text-xl font-bold text-slate-800">
-              {budgetUsed.toFixed(1)}%
+              {budgetUsed === null ? "—" : `${budgetUsed.toFixed(1)}%`}
             </p>
           </div>
         </div>
 
-        <div className="mt-4 h-3 overflow-hidden rounded-full bg-emerald-100">
+        {budgetUsed !== null ? <div aria-hidden="true" className="mt-4 h-3 overflow-hidden rounded-full bg-emerald-100">
           <div
             className={`h-full rounded-full transition-all ${
               budgetUsed > 100
@@ -220,11 +219,11 @@ export default function DashboardPage() {
               )}%`,
             }}
           />
-        </div>
+        </div> : <p className="mt-3 text-sm text-slate-600">Budget utilization needs a budget greater than zero.</p>}
 
-        {remainingBudget < 0 && (
+        {budgetWarning && (
           <p className="mt-3 text-sm font-medium text-red-700">
-            Warning: Recorded expenses exceed the budget.
+            {budgetWarning}
           </p>
         )}
       </section>
@@ -233,7 +232,7 @@ export default function DashboardPage() {
         <div className="min-w-0 xl:col-span-3">
           <BudgetChart
             projects={projects}
-            expenses={expenses}
+            spendingByProject={spendingByProject}
           />
         </div>
 

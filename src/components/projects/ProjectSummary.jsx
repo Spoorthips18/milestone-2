@@ -1,25 +1,15 @@
 import { formatCurrency } from "@/lib/formatters";
-import { sumExpensePaise, toPaise } from "@/lib/finance";
-
-export function getProjectFinances(budget, expenses) {
-  const budgetPaise = toPaise(budget);
-  const spentPaise = sumExpensePaise(expenses);
-
-  return {
-    budget: budgetPaise / 100,
-    expenses: spentPaise / 100,
-    remaining: (budgetPaise - spentPaise) / 100,
-    utilization: budgetPaise > 0 ? (spentPaise / budgetPaise) * 100 : null,
-  };
-}
+import { budgetUtilization, remainingBudget, totalExpenses } from "@/lib/analytics";
 
 export default function ProjectSummary({ budget, expenses }) {
-  const totals = getProjectFinances(budget, expenses);
+  const spent = totalExpenses(expenses);
+  const remaining = remainingBudget(budget, spent);
+  const utilization = budgetUtilization(budget, spent);
   const metrics = [
-    { label: "Total budget", value: formatCurrency(totals.budget) },
-    { label: "Total expenses", value: formatCurrency(totals.expenses) },
-    { label: "Remaining budget", value: formatCurrency(totals.remaining), warning: totals.remaining < 0 },
-    { label: "Budget utilization", value: totals.utilization === null ? "—" : `${totals.utilization.toFixed(1)}%` },
+    { label: "Total budget", value: formatCurrency(budget) },
+    { label: "Total expenses", value: formatCurrency(spent) },
+    { label: "Remaining budget", value: formatCurrency(remaining), warning: remaining < 0 },
+    { label: "Budget utilization", value: utilization === null ? "—" : `${utilization.toFixed(1)}%` },
   ];
 
   return (
@@ -33,8 +23,8 @@ export default function ProjectSummary({ budget, expenses }) {
           </div>
         ))}
       </dl>
-      {totals.remaining < 0 && <p className="text-sm font-medium text-red-700">Recorded expenses exceed the project budget.</p>}
-      {totals.utilization === null && <p className="text-sm text-slate-600">Budget utilization needs a budget greater than zero.</p>}
+      {remaining < 0 && <p className="text-sm font-medium text-red-700">Recorded expenses exceed the project budget.</p>}
+      {utilization === null && <p className="text-sm text-slate-600">Budget utilization needs a budget greater than zero.</p>}
     </section>
   );
 }

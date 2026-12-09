@@ -11,6 +11,7 @@ import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import ErrorMessage from "@/components/shared/ErrorMessage";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { useProjects } from "@/context/ProjectContext";
+import { activeProjectCount, completedProjectCount } from "@/lib/analytics";
 
 export default function ProjectsPage() {
   const { projects, loading, error, refreshProjects, createProject, updateProject, deleteProject } = useProjects();
@@ -24,8 +25,8 @@ export default function ProjectsPage() {
     (!status || project.status === status) &&
     (project.name.toLowerCase().includes(term) || project.location.toLowerCase().includes(term))
   ));
-  const active = projects.filter((project) => project.status === "In Progress").length;
-  const completed = projects.filter((project) => project.status === "Completed").length;
+  const active = activeProjectCount(projects);
+  const completed = completedProjectCount(projects);
   const addProject = () => setForm({ project: null });
 
   function clearFilters() {

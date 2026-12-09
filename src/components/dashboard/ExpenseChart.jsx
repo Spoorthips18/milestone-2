@@ -3,42 +3,26 @@
 import {
   PieChart,
   Pie,
-  Cell,
   Tooltip,
   Legend,
   ResponsiveContainer,
 } from "recharts";
 
 import { formatCurrency } from "@/lib/formatters";
+import { expensesByCategory } from "@/lib/analytics";
 
-const COLORS = [
-  "#059669",
-  "#2563eb",
-  "#f59e0b",
-  "#8b5cf6",
-  "#ef4444",
-  "#64748b",
-];
+const colors = new Map([
+  ["Materials", "#059669"],
+  ["Labour", "#2563eb"],
+  ["Equipment", "#8b5cf6"],
+  ["Transport", "#f59e0b"],
+  ["Other", "#64748b"],
+]);
 
 export default function ExpenseChart({ expenses = [] }) {
-  const categoryTotals = expenses.reduce(
-    (totals, expense) => {
-      const category = expense.category || "Other";
-
-      totals[category] =
-        (totals[category] || 0) +
-        Number(expense.amount);
-
-      return totals;
-    },
-    {}
-  );
-
-  const chartData = Object.entries(categoryTotals)
-    .map(([name, value]) => ({
-      name,
-      value,
-    }))
+  const chartData = Array.from(expensesByCategory(expenses), ([name, value]) => ({
+    name, value, fill: colors.get(name) ?? colors.get("Other"),
+  }))
     .filter((item) => item.value > 0);
 
   return (
@@ -68,14 +52,7 @@ export default function ExpenseChart({ expenses = [] }) {
                 innerRadius="42%"
                 outerRadius="70%"
                 paddingAngle={3}
-              >
-                {chartData.map((item, index) => (
-                  <Cell
-                    key={item.name}
-                    fill={COLORS[index % COLORS.length]}
-                  />
-                ))}
-              </Pie>
+              />
 
               <Tooltip
                 formatter={(value) =>

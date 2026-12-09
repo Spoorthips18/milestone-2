@@ -25,7 +25,7 @@ export default function StatCard({
             colorStyles[color] || colorStyles.emerald
           }`}
         >
-          {Icon && <Icon size={21} />}
+          {Icon && <Icon size={21} aria-hidden="true" />}
         </div>
       </div>
 

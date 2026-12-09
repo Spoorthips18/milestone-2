@@ -10,12 +10,11 @@ export default function RecentExpenses({
   expenses = [],
   projects = [],
 }) {
+  const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
   const recentExpenses = [...expenses]
-    .sort(
-      (a, b) =>
-        new Date(b.expense_date) -
-        new Date(a.expense_date)
-    )
+    .sort((a, b) => (
+      b.expense_date.localeCompare(a.expense_date) || b.created_at.localeCompare(a.created_at)
+    ))
     .slice(0, 5);
 
   return (
@@ -35,8 +34,8 @@ export default function RecentExpenses({
           href="/expenses"
           className="flex items-center gap-1 text-sm font-medium text-emerald-600 hover:text-emerald-700"
         >
-          View all
-          <ArrowRight size={16} />
+          View all expenses
+          <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
 
@@ -65,35 +64,18 @@ export default function RecentExpenses({
             </thead>
 
             <tbody className="divide-y divide-slate-100">
-              {recentExpenses.map((expense) => {
-                const project = projects.find(
-                  (item) =>
-                    item.id === expense.project_id
-                );
-
-                return (
-                  <tr
-                    key={expense.id}
-                    className="hover:bg-slate-50"
-                  >
-                    <td className="px-4 py-4 font-medium text-slate-800">
-                      {project?.name || "Unknown project"}
-                    </td>
-
-                    <td className="px-4 py-4 text-slate-600">
-                      {expense.category}
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                      {formatDate(expense.expense_date)}
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-4 text-right font-semibold text-slate-800">
-                      {formatCurrency(expense.amount)}
-                    </td>
-                  </tr>
-                );
-              })}
+              {recentExpenses.map((expense) => (
+                <tr key={expense.id} className="hover:bg-slate-50">
+                  <td className="max-w-52 break-words px-4 py-4 font-medium text-slate-800">
+                    <Link href={`/projects/${expense.project_id}`} className="hover:text-emerald-700 hover:underline">
+                      {projectNames.get(expense.project_id) ?? "View project"}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-4 text-slate-600">{expense.category}</td>
+                  <td className="whitespace-nowrap px-4 py-4 text-slate-600">{formatDate(expense.expense_date)}</td>
+                  <td className="whitespace-nowrap px-4 py-4 text-right font-semibold text-slate-800">{formatCurrency(expense.amount)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
