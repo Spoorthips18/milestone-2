@@ -1,13 +1,9 @@
 import { formatCurrency } from "@/lib/formatters";
-
-function toPaise(amount) {
-  const value = Number(amount);
-  return Number.isFinite(value) ? Math.round(value * 100) : 0;
-}
+import { sumExpensePaise, toPaise } from "@/lib/finance";
 
 export function getProjectFinances(budget, expenses) {
   const budgetPaise = toPaise(budget);
-  const spentPaise = expenses.reduce((total, expense) => total + toPaise(expense.amount), 0);
+  const spentPaise = sumExpensePaise(expenses);
 
   return {
     budget: budgetPaise / 100,

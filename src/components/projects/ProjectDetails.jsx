@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
+import ExpenseTable from "@/components/expenses/ExpenseTable";
 import Button from "@/components/shared/Button";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import EmptyState from "@/components/shared/EmptyState";
@@ -13,41 +14,9 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { useExpenses } from "@/context/ExpenseContext";
 import { useProjects } from "@/context/ProjectContext";
 import { isValidUUID } from "@/lib/api/validators";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatDate } from "@/lib/formatters";
 import ProjectForm from "./ProjectForm";
 import ProjectSummary from "./ProjectSummary";
-
-function ExpenseHistory({ expenses }) {
-  return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold text-slate-900">Expense history</h2>
-      {expenses.length === 0 ? <EmptyState title="No expenses recorded for this project" /> : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full min-w-[30rem] text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>
-                <th scope="col" className="px-4 py-3">Date</th>
-                <th scope="col" className="px-4 py-3">Category</th>
-                <th scope="col" className="px-4 py-3">Description</th>
-                <th scope="col" className="px-4 py-3 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
-              {expenses.map((expense) => (
-                <tr key={expense.id}>
-                  <td className="whitespace-nowrap px-4 py-3">{formatDate(expense.expense_date)}</td>
-                  <td className="px-4 py-3">{expense.category}</td>
-                  <td className="max-w-xs break-words px-4 py-3">{expense.description || "—"}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right font-medium">{formatCurrency(expense.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
 
 export default function ProjectDetails({ id }) {
   const router = useRouter();
@@ -133,7 +102,10 @@ export default function ProjectDetails({ id }) {
       ) : (
         <>
           <ProjectSummary budget={project.budget} expenses={expenses} />
-          <ExpenseHistory expenses={expenses} />
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold text-slate-900">Expense history</h2>
+            {expenses.length ? <ExpenseTable expenses={expenses} /> : <EmptyState title="No expenses recorded for this project" />}
+          </section>
         </>
       )}
 
